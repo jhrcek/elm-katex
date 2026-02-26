@@ -2,12 +2,15 @@ module Main exposing (main)
 
 import Browser
 import Html exposing (..)
-import Html.Attributes exposing (attribute)
+import Html.Attributes exposing (attribute, checked, name, type_)
 import Html.Events exposing (onClick)
 
 
 type alias Model =
-    { n : Int, k : Int }
+    { n : Int
+    , k : Int
+    , displayMode : Bool
+    }
 
 
 type Field
@@ -18,6 +21,7 @@ type Field
 type Msg
     = Inc Field
     | Dec Field
+    | SetDisplayMode Bool
 
 
 update : Msg -> Model -> Model
@@ -35,10 +39,23 @@ update msg m =
         Dec K ->
             { m | k = m.k - 1 }
 
+        SetDisplayMode v ->
+            { m | displayMode = v }
 
-tex : String -> Html msg
-tex formula =
-    node "math-tex" [ attribute "formula" formula ] []
+
+tex : Bool -> String -> Html msg
+tex display formula =
+    node "math-tex"
+        [ attribute "formula" formula
+        , attribute "display-mode"
+            (if display then
+                "true"
+
+             else
+                "false"
+            )
+        ]
+        []
 
 
 row : String -> Int -> Field -> Html Msg
@@ -50,19 +67,48 @@ row label val field =
         ]
 
 
+radio : String -> Bool -> Msg -> Html Msg
+radio label isChecked msg_ =
+    Html.label []
+        [ input
+            [ type_ "radio"
+            , name "display-mode"
+            , checked isChecked
+            , onClick msg_
+            ]
+            []
+        , text (" " ++ label)
+        ]
+
+
 view : Model -> Html Msg
-view { n, k } =
+view { n, k, displayMode } =
     div []
-        [ h2 [] [ tex ("\\binom{" ++ String.fromInt n ++ "}{" ++ String.fromInt k ++ "}") ]
-        , row "n" n N
+        [ row "n" n N
         , row "k" k K
+        , div []
+            [ radio "inline" (not displayMode) (SetDisplayMode False)
+            , text " "
+            , radio "block" displayMode (SetDisplayMode True)
+            ]
+        , hr [] []
+        , p []
+            [ text "The binomial coefficient is "
+            , tex displayMode
+                ("\\binom{" ++ String.fromInt n ++ "}{" ++ String.fromInt k ++ "}")
+            , text "."
+            ]
         ]
 
 
 main : Program () Model Msg
 main =
     Browser.sandbox
-        { init = { n = 5, k = 2 }
+        { init =
+            { n = 5
+            , k = 2
+            , displayMode = False
+            }
         , update = update
         , view = view
         }
